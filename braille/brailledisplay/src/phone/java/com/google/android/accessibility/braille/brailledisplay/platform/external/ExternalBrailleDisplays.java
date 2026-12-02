@@ -34,16 +34,14 @@ import android.os.UserManager;
 import android.view.accessibility.AccessibilityEvent;
 import androidx.core.content.ContextCompat;
 import com.google.android.accessibility.braille.brailledisplay.BrailleDisplayLog;
-import com.google.android.accessibility.braille.brailledisplay.SupportedCommand;
-import com.google.android.accessibility.braille.brailledisplay.controller.utils.BrailleKeyBindingUtils;
+import com.google.android.accessibility.braille.brailledisplay.layout.BrailleChord;
+import com.google.android.accessibility.braille.brailledisplay.layout.BrailleCommandNames;
 import com.google.android.accessibility.braille.brailledisplay.platform.Controller;
 import com.google.android.accessibility.braille.brailledisplay.platform.DisplayerInterface;
 import com.google.android.accessibility.braille.brailledisplay.platform.external.ExternalDisplayApps.State;
 import com.google.android.accessibility.braille.brltty.BrailleInputEvent;
 import fyi.quin.backtalk.braille.IBrailleDisplay;
 import fyi.quin.backtalk.braille.IBrailleDisplayHost;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -341,46 +339,25 @@ public final class ExternalBrailleDisplays {
     }
   }
 
-  /** Braille keys run the command they are bound to, as on any display, or else type. */
+  /**
+   * Braille keys are a chord, as from any display: the command layout runs the command bound to it,
+   * or else it types (see EventManager).
+   */
   private BrailleInputEvent brailleKeysEvent(int dots, boolean space) {
-    long time = SystemClock.uptimeMillis();
-    if (dots == 0) {
-      return space ? new BrailleInputEvent(BrailleInputEvent.CMD_BRAILLE_KEY, 0, time) : null;
+    if (dots == 0 && !space) {
+      return null;
     }
-    SupportedCommand command = BrailleKeyBindingUtils.convertToCommand(context, space, dots);
-    if (command != null) {
-      return new BrailleInputEvent(command.getCommand(), 0, time);
-    }
-    return space ? null : new BrailleInputEvent(BrailleInputEvent.CMD_BRAILLE_KEY, dots, time);
+    return new BrailleInputEvent(
+        BrailleInputEvent.CMD_BRAILLE_KEY, BrailleChord.of(space, dots), SystemClock.uptimeMillis());
   }
 
   private static BrailleInputEvent commandEvent(String name, int argument) {
-    Integer command = Commands.CODES.get(name);
+    Integer command = BrailleCommandNames.code(name);
     if (command == null) {
       BrailleDisplayLog.w(TAG, "unknown command " + name);
       return null;
     }
     return new BrailleInputEvent(command, argument, SystemClock.uptimeMillis());
-  }
-
-  /** The command codes of {@link BrailleInputEvent}, by name without the CMD_ prefix. */
-  private static final class Commands {
-    static final Map<String, Integer> CODES = new HashMap<>();
-
-    static {
-      for (Field field : BrailleInputEvent.class.getFields()) {
-        int modifiers = field.getModifiers();
-        if (field.getName().startsWith("CMD_")
-            && field.getType() == int.class
-            && Modifier.isStatic(modifiers)) {
-          try {
-            CODES.put(field.getName().substring(4), field.getInt(null));
-          } catch (IllegalAccessException e) {
-            // Public constants are always readable.
-          }
-        }
-      }
-    }
   }
 
   /** The binding to one display app's service. */

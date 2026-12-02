@@ -511,20 +511,36 @@ public class BrailleInputEvent implements Parcelable {
   /** The argument represents a 0-based position on the display counted from the leftmost cell. */
   public static final int ARGUMENT_POSITION = 2;
 
+  /** {@link #getChord} for an event that no braille keyboard chord made. */
+  public static final int NO_CHORD = -1;
+
   private final int command;
   private final int argument;
   private final long eventTime;
+  // Not parceled: the chord only matters to the braille display code that maps it.
+  private final int chord;
 
   public BrailleInputEvent(int command, int argument, long eventTime) {
+    this(command, argument, eventTime, NO_CHORD);
+  }
+
+  /**
+   * Creates an event for a command that a braille keyboard chord ran. {@code chord} has the dots
+   * in bits 0 to 7, and bit 8 when the space bar was down too, like the argument of {@link
+   * #CMD_BRAILLE_KEY} from brltty.
+   */
+  public BrailleInputEvent(int command, int argument, long eventTime, int chord) {
     this.command = command;
     this.argument = argument;
     this.eventTime = eventTime;
+    this.chord = chord;
   }
 
   private BrailleInputEvent(Parcel in) {
     command = in.readInt();
     argument = in.readInt();
     eventTime = in.readLong();
+    chord = NO_CHORD;
   }
 
   /** Returns the keyboard command that this event represents. */
@@ -538,6 +554,11 @@ public class BrailleInputEvent implements Parcelable {
    */
   public int getArgument() {
     return argument;
+  }
+
+  /** Returns the chord that ran the command, or {@link #NO_CHORD}. See the constructor. */
+  public int getChord() {
+    return chord;
   }
 
   /**

@@ -23,6 +23,7 @@ import com.google.android.accessibility.braille.brailledisplay.FeatureFlagReader
 import com.google.android.accessibility.braille.brailledisplay.SupportedCommand;
 import com.google.android.accessibility.braille.brailledisplay.controller.BdController.BehaviorIme;
 import com.google.android.accessibility.braille.brailledisplay.controller.utils.BrailleKeyBindingUtils;
+import com.google.android.accessibility.braille.brailledisplay.layout.BrailleChord;
 import com.google.android.accessibility.braille.brltty.BrailleInputEvent;
 import com.google.android.accessibility.braille.common.BrailleImeAction;
 import com.google.android.accessibility.braille.common.FeedbackManager;
@@ -133,7 +134,16 @@ class EditorConsumer implements EventConsumer {
           success = behaviorIme.performImeAction(BrailleImeAction.SELECT_NEXT_LINE);
       default -> {
         // Forbid navigation commands while editing. Instead, we extract the dots and act as
-        // typing.
+        // typing. A chord types the dots that were pressed; a chord with the space bar runs
+        // nothing here.
+        int chord = event.getChord();
+        if (chord != BrailleInputEvent.NO_CHORD) {
+          if (BrailleChord.hasSpace(chord)) {
+            return false;
+          }
+          success = behaviorIme.sendBrailleDots(BrailleChord.dots(chord));
+          break;
+        }
         SupportedCommand command = BrailleKeyBindingUtils.convertToCommand(context, event);
         if (command != null) {
           BrailleCharacter character = command.getPressDot();

@@ -85,6 +85,7 @@ assign chord6 Dot6
 assignDefault chord7 Dot7
 assignDefault chord8 Dot8
 
-# Swap these two lines to go back to Google's layout.
-#include android-chords-google.kti
-include android-chords-standard.kti
+# Backtalk maps chords to commands itself, with the layout chosen in its settings, so every chord
+# passes through. android-chords-google.kti was the table for Google's layout, which Backtalk
+# now keeps as res/raw/bd_layout_google.txt in the braille display module.
+include android-chords-raw.kti

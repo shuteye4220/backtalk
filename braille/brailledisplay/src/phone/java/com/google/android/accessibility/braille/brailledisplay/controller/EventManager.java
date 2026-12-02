@@ -48,6 +48,8 @@ import com.google.android.accessibility.braille.brailledisplay.controller.CellsC
 import com.google.android.accessibility.braille.brailledisplay.controller.popupmessage.PopUpHistory;
 import com.google.android.accessibility.braille.brailledisplay.controller.popupmessage.SnackbarParser;
 import com.google.android.accessibility.braille.brailledisplay.controller.utils.BrailleKeyBindingUtils;
+import com.google.android.accessibility.braille.brailledisplay.layout.BrailleChord;
+import com.google.android.accessibility.braille.brailledisplay.layout.CommandLayouts;
 import com.google.android.accessibility.braille.brltty.BrailleInputEvent;
 import com.google.android.accessibility.braille.common.BrailleCommonTalkBackSpeaker;
 import com.google.android.accessibility.braille.common.BrailleUserPreferences;
@@ -188,6 +190,17 @@ public class EventManager implements EventConsumer {
   @CanIgnoreReturnValue
   public boolean onMappedInputEvent(BrailleInputEvent event) {
     BrailleDisplayLog.v(TAG, "onMappedInputEvent: " + event.getCommand());
+    // Auto scroll reads dots 1 and 4 itself, and any other key stops it.
+    if (event.getCommand() == BrailleInputEvent.CMD_BRAILLE_KEY && !autoScrollManager.isActive()) {
+      if (CommandLayouts.offerChord(event.getArgument())) {
+        // A key is being assigned in the settings.
+        return true;
+      }
+      event = mapChord(event);
+      if (event == null) {
+        return true;
+      }
+    }
     int command = event.getCommand();
     logBrailleCommands(command);
     if (shouldOverrideCommandForLearningMode() && handleLearningModeOverrides(command)) {
@@ -275,6 +288,27 @@ public class EventManager implements EventConsumer {
   }
 
   /**
+   * Runs the command that the chosen layout binds to a typed chord. A chord without the space bar
+   * that the layout doesn't bind types its dots, and one with the space bar does nothing. Returns
+   * null for nothing.
+   */
+  @Nullable
+  private BrailleInputEvent mapChord(BrailleInputEvent event) {
+    int chord = event.getArgument() & (BrailleChord.SPACE | BrailleChord.DOTS);
+    if (!BrailleChord.isBindable(chord)) {
+      // The space bar alone types a space.
+      return chord == BrailleChord.SPACE
+          ? new BrailleInputEvent(BrailleInputEvent.CMD_BRAILLE_KEY, 0, event.getEventTime())
+          : event;
+    }
+    int command = CommandLayouts.current(context).commandFor(chord);
+    if (command != BrailleInputEvent.CMD_NONE) {
+      return new BrailleInputEvent(command, 0, event.getEventTime(), chord);
+    }
+    return BrailleChord.hasSpace(chord) ? null : event;
+  }
+
+  /**
    * Resolves the Standard layout's context commands. While typing in a text field they move by
    * word or character, as on a braille notetaker. Everywhere else they pan or move by the reading
    * control, as on VoiceOver for iOS. Other events are returned unchanged.
@@ -308,7 +342,8 @@ public class EventManager implements EventConsumer {
         return event;
       }
     }
-    return new BrailleInputEvent(resolved, event.getArgument(), event.getEventTime());
+    return new BrailleInputEvent(
+        resolved, event.getArgument(), event.getEventTime(), event.getChord());
   }
 
   /**

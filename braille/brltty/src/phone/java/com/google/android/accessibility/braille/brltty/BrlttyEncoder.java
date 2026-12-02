@@ -191,6 +191,11 @@ public class BrlttyEncoder implements Encoder, TableLoader {
     BrailleKeyBinding[] fullKeyMap = getKeyMapNative();
     List<BrailleKeyBinding> arrayList = new ArrayList<>();
     for (BrailleKeyBinding binding : fullKeyMap) {
+      // Chords pass through to be typed or mapped by the command layout, so they aren't display
+      // keys to list. There are hundreds of them.
+      if (binding.getCommand() == BrailleInputEvent.CMD_BRAILLE_KEY) {
+        continue;
+      }
       if (hasAllFriendlyKeyNames(binding, friendlyKeyNames)) {
         arrayList.add(binding);
       }

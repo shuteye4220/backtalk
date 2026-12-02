@@ -1,61 +1,95 @@
-"""Checks a chord .kti: no duplicate chords, every offset named in BrlttyWrapper.c, and
-SupportedCommand.java resolves each chord (first match, as convertToCommand does) to the
-same command. SupportedCommand.java describes the layout in the app and maps the keys of
-external displays, so it has to agree with the .kti file brltty uses.
+"""Checks braille display command layout files, as Backtalk reads them.
 
-Usage: python3 tools/check_braille_layout.py \
-  braille/brltty/src/phone/tables/android-chords-standard.kti \
-  braille/brltty/src/phone/jni/brlttywrapper/BrlttyWrapper.c \
-  braille/brailledisplay/src/phone/java/com/google/android/accessibility/braille/brailledisplay/SupportedCommand.java
+Every line must name a command in BrailleInputEvent.java, without its CMD_ prefix, and give
+chords that parse. A chord may only appear once in a file: Backtalk would use the later line,
+which in a built-in layout is a mistake. A command that takes an argument (ROUTE,
+LONG_PRESS_ROUTE, SELECTION_START, SELECTION_END, BRAILLE_KEY) can't be run by a chord.
+
+Usage: python3 tools/check_braille_layout.py [layout files...]
+With no files it checks the built-in layouts. Run from the top of the repository.
 """
-import re, sys
-from collections import defaultdict
+import re
+import sys
 
-kti, wrapper, java = sys.argv[1:4]
-names = {int(o): n for n, o in re.findall(r'\{"(CMD_\w+)",\s*CUSTOM_KEY \+ (\d+)\}', open(wrapper).read())}
-bad = []
-kti_chords = defaultdict(list)
-for line in open(kti):
-    m = re.match(r"^(?:ifVar \w+ )?bind (.+?) ?KEY_FUNCTION\+(\d+)\s*$", line.strip())
-    if not m:
-        continue
-    keys = m.group(1)
-    space = keys.split("+")[0] == r"\{chord}"
-    dots = tuple(sorted(int(d) for d in re.findall(r"\\\{chord(\d)\}", keys)))
-    off = int(m.group(2)) - 100
-    if off not in names:
-        bad.append("offset %d has no command in BrlttyWrapper.c" % off)
-    kti_chords[(space, dots)].append(names.get(off, "?"))
-for k, v in kti_chords.items():
-    if len(v) > 1:
-        bad.append("duplicate chord %s: %s" % (k, v))
+EVENT = ("braille/brltty/src/phone/java/com/google/android/accessibility/braille/brltty/"
+         "BrailleInputEvent.java")
+BUILT_IN = [
+    "braille/brailledisplay/src/phone/res/raw/bd_layout_google.txt",
+    "braille/brailledisplay/src/phone/res/raw/bd_layout_standard.txt",
+]
+NOT_BINDABLE = {"NONE", "ROUTE", "LONG_PRESS_ROUTE", "SELECTION_START", "SELECTION_END",
+                "BRAILLE_KEY"}
 
-java_list = []
-for p in open(java).read().split("new SupportedCommand(")[1:]:
-    body = p.split(".add(")[0]
-    cmd = re.search(r"BrailleInputEvent\s*\.\s*(CMD_\w+)", body).group(1)
-    d = re.search(r"new BrailleCharacter\(([\d,\s]*)\)", body)
-    if not d:
-        continue
-    dots = tuple(sorted(int(x) for x in d.group(1).split(",")))
-    java_list.append((cmd, ("setSpace(true)" in body, dots)))
-first = {}
-for cmd, chord in java_list:
-    first.setdefault(chord, cmd)
-for chord, v in kti_chords.items():
-    if first.get(chord) != v[0]:
-        bad.append("chord %s: kti %s, Java resolves to %s" % (chord, v[0], first.get(chord)))
-# Java entries that are reached through the context commands while typing.
-VIA_CONTEXT = {"CMD_NAV_CHARACTER_PREVIOUS", "CMD_NAV_CHARACTER_NEXT", "CMD_NAV_WORD_PREVIOUS", "CMD_NAV_WORD_NEXT"}
-# Keys not bound by these chord files: dots 7 and 8 alone, and the auto-scroll speed keys.
-UNCHORDED = {"CMD_KEY_ENTER", "CMD_KEY_DEL", "CMD_INCREASE_AUTO_SCROLL_DURATION", "CMD_DECREASE_AUTO_SCROLL_DURATION"}
-# Listed in Java but left unbound in Google's table too, since selecting by line doesn't work yet.
-UNCHORDED |= {"CMD_SELECT_PREVIOUS_LINE", "CMD_SELECT_NEXT_LINE"}
-for chord, cmd in first.items():
-    if chord not in kti_chords and cmd not in UNCHORDED | VIA_CONTEXT:
-        bad.append("Java lists %s on %s, which the kti does not bind" % (cmd, chord))
-for cmd, chord in java_list:
-    if cmd in VIA_CONTEXT and first[chord] == cmd:
-        bad.append("%s shadows its context command on %s" % (cmd, chord))
-print("\n".join(bad) or "ok")
-sys.exit(1 if bad else 0)
+
+def commands():
+    text = open(EVENT).read()
+    return {m.group(1) for m in re.finditer(r"public static final int CMD_(\w+)\s*=", text)}
+
+
+def parse_chord(text):
+    """Mirrors BrailleChord.parse: returns (space, dots) or None."""
+    rest = text.strip().lower()
+    space = False
+    if rest.startswith("space"):
+        space = True
+        rest = rest[len("space"):].strip()
+        if rest.startswith("+"):
+            rest = rest[1:].strip()
+        elif rest:
+            return None
+    dots = set()
+    for c in rest:
+        if "1" <= c <= "8":
+            if c in dots:
+                return None
+            dots.add(c)
+        elif c not in "- ":
+            return None
+    if not dots:
+        return None
+    return space, "".join(sorted(dots))
+
+
+def check(path, names):
+    problems = []
+    seen = {}
+    for number, line in enumerate(open(path, encoding="utf-8"), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, colon, value = line.partition(":")
+        key = key.strip()
+        if not colon or not key:
+            problems.append("%s:%d: expected a command, a colon and chords" % (path, number))
+            continue
+        if key.lower() == "name":
+            continue
+        name = key.upper()
+        if name not in names:
+            problems.append("%s:%d: unknown command %s" % (path, number, key))
+            continue
+        if name in NOT_BINDABLE:
+            problems.append("%s:%d: %s can't be run by a chord" % (path, number, key))
+            continue
+        for text in value.split(","):
+            chord = parse_chord(text)
+            if chord is None:
+                problems.append("%s:%d: not a chord: %s" % (path, number, text.strip()))
+            elif chord in seen:
+                problems.append("%s:%d: %s is also on line %d" % (path, number, text.strip(),
+                                                                  seen[chord]))
+            else:
+                seen[chord] = number
+    return problems
+
+
+def main():
+    names = commands()
+    paths = sys.argv[1:] or BUILT_IN
+    problems = [p for path in paths for p in check(path, names)]
+    print("\n".join(problems) or "ok")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -192,7 +192,8 @@ public class EventManager implements EventConsumer {
     BrailleDisplayLog.v(TAG, "onMappedInputEvent: " + event.getCommand());
     // Auto scroll reads dots 1 and 4 itself, and any other key stops it.
     if (event.getCommand() == BrailleInputEvent.CMD_BRAILLE_KEY && !autoScrollManager.isActive()) {
-      if (CommandLayouts.offerChord(event.getArgument())) {
+      if (CommandLayouts.offerChord(
+          event.getArgument() & (BrailleChord.SPACE | BrailleChord.DOTS))) {
         // A key is being assigned in the settings.
         return true;
       }

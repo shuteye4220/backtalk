@@ -432,6 +432,10 @@
         <ignore regexp="title_pref_radial_menu" />
         <ignore regexp="title_pref_scripts" />
         <ignore regexp="value_charger_connected" />
+        <ignore regexp="bd_cmd_pan_up_or_word_previous" />
+        <ignore regexp="bd_cmd_pan_down_or_word_next" />
+        <ignore regexp="bd_cmd_reading_control_backward_or_character_previous" />
+        <ignore regexp="bd_cmd_reading_control_forward_or_character_next" />
     </issue>
     <!--
       R8 minifies the published builds, but their resources aren't shrunk, since the compositor,

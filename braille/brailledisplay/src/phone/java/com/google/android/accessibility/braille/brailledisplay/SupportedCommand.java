@@ -57,6 +57,24 @@ public class SupportedCommand {
                   KeyDescriptor.builder().setKeyNameRes(R.string.bd_key_pan_up).build()))
           .add(
               new SupportedCommand(
+                  BrailleInputEvent.CMD_NAV_PAN_UP_OR_WORD_PREVIOUS,
+                  R.string.bd_cmd_pan_up_or_word_previous,
+                  Category.BASIC,
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(2))
+                      .build()))
+          .add(
+              new SupportedCommand(
+                  BrailleInputEvent.CMD_NAV_PAN_DOWN_OR_WORD_NEXT,
+                  R.string.bd_cmd_pan_down_or_word_next,
+                  Category.BASIC,
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(5))
+                      .build()))
+          .add(
+              new SupportedCommand(
                   BrailleInputEvent.CMD_ROUTE,
                   R.string.bd_cmd_route,
                   Category.BASIC,
@@ -69,54 +87,82 @@ public class SupportedCommand {
                   KeyDescriptor.builder().setDots(new BrailleCharacter(8)).build()))
           .add(
               new SupportedCommand(
+                  BrailleInputEvent.CMD_ACTIVATE_CURRENT,
+                  R.string.bd_cmd_activate_current,
+                  Category.BASIC,
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(3, 6))
+                      .build()))
+          .add(
+              new SupportedCommand(
                   BrailleInputEvent.CMD_LONG_PRESS_CURRENT,
                   R.string.bd_cmd_touch_and_hold_current,
                   Category.BASIC,
-                  KeyDescriptor.builder().setSpace(true).setDots(new BrailleCharacter(8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(3, 6, 7, 8))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_NAV_ITEM_PREVIOUS,
                   R.string.bd_cmd_nav_item_previous,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(1, 7)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(1))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_NAV_ITEM_NEXT,
                   R.string.bd_cmd_nav_item_next,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(4, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(4))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_SCROLL_BACKWARD,
                   R.string.bd_cmd_scroll_backward,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(2, 4, 6, 7)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(3, 4, 5, 6))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_SCROLL_FORWARD,
                   R.string.bd_cmd_scroll_forward,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(1, 3, 5, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(1, 4, 5, 6))
+                      .build()))
           .add(
               new SupportedCommand(
-                  BrailleInputEvent
-                      .CMD_NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_BACKWARD,
-                  R.string.bd_cmd_move_by_reading_granularity_or_adjust_reading_control_backward,
+                  BrailleInputEvent.CMD_READING_CONTROL_BACKWARD_OR_CHARACTER_PREVIOUS,
+                  R.string.bd_cmd_reading_control_backward_or_character_previous,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(3, 7)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(3))
+                      .build()))
           .add(
               new SupportedCommand(
-                  BrailleInputEvent
-                      .CMD_NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_FORWARD,
-                  R.string.bd_cmd_move_by_reading_granularity_or_adjust_reading_control_forward,
+                  BrailleInputEvent.CMD_READING_CONTROL_FORWARD_OR_CHARACTER_NEXT,
+                  R.string.bd_cmd_reading_control_forward_or_character_next,
                   Category.NAVIGATION,
                   Subcategory.BASIC,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(6, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(6))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_TOGGLE_AUTO_SCROLL,
@@ -181,14 +227,20 @@ public class SupportedCommand {
                   R.string.bd_cmd_previous_reading_control,
                   Category.NAVIGATION,
                   Subcategory.READING_CONTROLS,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(2, 3, 7, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(2, 3))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_NEXT_READING_CONTROL,
                   R.string.bd_cmd_next_reading_control,
                   Category.NAVIGATION,
                   Subcategory.READING_CONTROLS,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(5, 6, 7, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(5, 6))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_CAPTION_ENTER_OR_EXIT,
@@ -236,7 +288,7 @@ public class SupportedCommand {
                   Category.SYSTEM_ACTIONS,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 3, 4, 5))
+                      .setDots(new BrailleCharacter(4, 6))
                       .build()))
           .add(
               new SupportedCommand(
@@ -254,7 +306,7 @@ public class SupportedCommand {
                   Category.SYSTEM_ACTIONS,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 2, 3, 4, 5))
+                      .setDots(new BrailleCharacter(2, 5))
                       .build()))
           .add(
               new SupportedCommand(
@@ -273,7 +325,7 @@ public class SupportedCommand {
                   Category.TALKBACK_FEATURES,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(3, 4))
+                      .setDots(new BrailleCharacter(1, 2, 4))
                       .build()))
           .add(
               new SupportedCommand(
@@ -282,7 +334,7 @@ public class SupportedCommand {
                   Category.TALKBACK_FEATURES,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 3, 4, 8))
+                      .setDots(new BrailleCharacter(1, 2, 3, 4, 6))
                       .build()))
           .add(
               new SupportedCommand(
@@ -318,7 +370,7 @@ public class SupportedCommand {
                   Category.TALKBACK_FEATURES,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(7, 8))
+                      .setDots(new BrailleCharacter(1, 5, 6))
                       .build(),
                   FeatureSupport.supportGetSystemActions(context)))
           .add(
@@ -347,7 +399,10 @@ public class SupportedCommand {
                   BrailleInputEvent.CMD_HELP,
                   R.string.bd_cmd_help,
                   Category.BRAILLE_SETTINGS,
-                  KeyDescriptor.builder().setDots(new BrailleCharacter(1, 3, 7, 8)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(1, 3))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_BRAILLE_DISPLAY_SETTINGS,
@@ -406,14 +461,20 @@ public class SupportedCommand {
                   R.string.bd_cmd_nav_line_previous,
                   Category.EDITING,
                   Subcategory.MOVE_CURSOR,
-                  KeyDescriptor.builder().setSpace(true).setDots(new BrailleCharacter(1)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(1, 7))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_NAV_LINE_NEXT,
                   R.string.bd_cmd_nav_line_next,
                   Category.EDITING,
                   Subcategory.MOVE_CURSOR,
-                  KeyDescriptor.builder().setSpace(true).setDots(new BrailleCharacter(4)).build()))
+                  KeyDescriptor.builder()
+                      .setSpace(true)
+                      .setDots(new BrailleCharacter(4, 7))
+                      .build()))
           .add(
               new SupportedCommand(
                   BrailleInputEvent.CMD_SELECTION_SELECT_ALL,
@@ -422,7 +483,7 @@ public class SupportedCommand {
                   Subcategory.SELECT,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 2, 3, 4, 5, 6, 8))
+                      .setDots(new BrailleCharacter(2, 3, 5, 6))
                       .build()))
           .add(
               new SupportedCommand(
@@ -520,7 +581,7 @@ public class SupportedCommand {
                   Subcategory.EDIT,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 4, 8))
+                      .setDots(new BrailleCharacter(1, 4))
                       .build()))
           .add(
               new SupportedCommand(
@@ -530,7 +591,7 @@ public class SupportedCommand {
                   Subcategory.EDIT,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 3, 4, 6, 8))
+                      .setDots(new BrailleCharacter(1, 3, 4, 6))
                       .build()))
           .add(
               new SupportedCommand(
@@ -540,7 +601,7 @@ public class SupportedCommand {
                   Subcategory.EDIT,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 2, 3, 6, 8))
+                      .setDots(new BrailleCharacter(1, 2, 3, 6))
                       .build()))
           .add(
               new SupportedCommand(
@@ -573,7 +634,7 @@ public class SupportedCommand {
                   Category.BASIC,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 3, 4, 5, 7, 8))
+                      .setDots(new BrailleCharacter(1, 3, 4, 5))
                       .build(),
                   FeatureFlagReader.usePopupMessage(context)))
           .add(
@@ -584,7 +645,7 @@ public class SupportedCommand {
                   Subcategory.UNDEFINED,
                   KeyDescriptor.builder()
                       .setSpace(true)
-                      .setDots(new BrailleCharacter(1, 3, 4, 6))
+                      .setDots(new BrailleCharacter(1, 2, 3, 4, 5))
                       .build(),
                   FeatureFlagReader.useBrowseMode(context)))
           .add(

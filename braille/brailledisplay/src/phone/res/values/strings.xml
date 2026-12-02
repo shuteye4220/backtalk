@@ -471,6 +471,14 @@
   <string name="bd_cmd_nav_pan_down">Pan down</string>
   <!-- Braille input command: Pan up. [CHAR_LIMIT=30]-->
   <string name="bd_cmd_nav_pan_up">Pan up</string>
+  <!-- Braille display command for the Standard layout: pans outside a text field, and moves by word while typing in one. [CHAR_LIMIT=NONE] -->
+  <string name="bd_cmd_pan_up_or_word_previous">Pan up, or previous word while typing</string>
+  <!-- Braille display command for the Standard layout: pans outside a text field, and moves by word while typing in one. [CHAR_LIMIT=NONE] -->
+  <string name="bd_cmd_pan_down_or_word_next">Pan down, or next word while typing</string>
+  <!-- Braille display command for the Standard layout: moves by the reading control outside a text field, and by character while typing in one. [CHAR_LIMIT=NONE] -->
+  <string name="bd_cmd_reading_control_backward_or_character_previous">Move backward by reading control, or previous character while typing</string>
+  <!-- Braille display command for the Standard layout: moves by the reading control outside a text field, and by character while typing in one. [CHAR_LIMIT=NONE] -->
+  <string name="bd_cmd_reading_control_forward_or_character_next">Move forward by reading control, or next character while typing</string>
   <!-- Braille input command: Activate item under the routing key. [CHAR_LIMIT=100]-->
   <string name="bd_cmd_route">Activate with routing key</string>
   <!-- Braille input command: Activate current item. [CHAR_LIMIT=100]-->

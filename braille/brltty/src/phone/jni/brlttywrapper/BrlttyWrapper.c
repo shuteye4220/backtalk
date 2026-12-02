@@ -742,7 +742,13 @@ initCommandTables(JNIEnv* env) {
       {"CMD_LINK_PREVIOUS", CUSTOM_KEY + 120},
       {"CMD_VISITED_LINK_NEXT_IN_BROWSE", CUSTOM_KEY + 121},
       {"CMD_VISITED_LINK_NEXT", CUSTOM_KEY + 122},
-      {"CMD_VISITED_LINK_PREVIOUS", CUSTOM_KEY + 123}};
+      {"CMD_VISITED_LINK_PREVIOUS", CUSTOM_KEY + 123},
+      // Commands for the Standard layout (android-chords-standard.kti).
+      {"CMD_ACTIVATE_CURRENT", CUSTOM_KEY + 124},
+      {"CMD_NAV_PAN_UP_OR_WORD_PREVIOUS", CUSTOM_KEY + 125},
+      {"CMD_NAV_PAN_DOWN_OR_WORD_NEXT", CUSTOM_KEY + 126},
+      {"CMD_READING_CONTROL_BACKWARD_OR_CHARACTER_PREVIOUS", CUSTOM_KEY + 127},
+      {"CMD_READING_CONTROL_FORWARD_OR_CHARACTER_NEXT", CUSTOM_KEY + 128}};
   unifiedCommandMap = createCommandMap(
       env, cls, unifiedCommands,
       sizeof(unifiedCommands) / sizeof(unifiedCommands[0]));
@@ -848,9 +854,9 @@ mapBrlttyCommand(int brlttyCommand,
     brlttyArg = 0;
   }
   if (maskedCommand == BRL_CMD_BLK(PASSKEY)) {
-    jboolean unifiedCommand =
-        0 <= brlttyArg - CUSTOM_KEY &&
-        brlttyArg - CUSTOM_KEY <= unifiedCommandMap->numEntries;
+    // Every custom key is at or above CUSTOM_KEY. Bounding the offset by the number of entries
+    // drops the highest keys once offsets are skipped (55 already is), so the map decides.
+    jboolean unifiedCommand = brlttyArg >= CUSTOM_KEY;
     if (unifiedCommand) {
       *outCommand = commandMapGet(unifiedCommandMap, brlttyArg);
       *isUnifiedCommand = JNI_TRUE;

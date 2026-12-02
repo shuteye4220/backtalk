@@ -85,4 +85,6 @@ assign chord6 Dot6
 assignDefault chord7 Dot7
 assignDefault chord8 Dot8
 
-include android-chords-google.kti
+# Swap these two lines to go back to Google's layout.
+#include android-chords-google.kti
+include android-chords-standard.kti

@@ -193,6 +193,8 @@ public class EventManager implements EventConsumer {
     if (shouldOverrideCommandForLearningMode() && handleLearningModeOverrides(command)) {
       return true;
     }
+    event = resolveContextCommand(event);
+    command = event.getCommand();
     if (shouldPanUp(command)) {
       if (behaviorNavigation.panUp()) {
         return true;
@@ -270,6 +272,52 @@ public class EventManager implements EventConsumer {
         break;
       }
     }
+  }
+
+  /**
+   * Resolves the Standard layout's context commands. While typing in a text field they move by
+   * word or character, as on a braille notetaker. Everywhere else they pan or move by the reading
+   * control, as on VoiceOver for iOS. Other events are returned unchanged.
+   */
+  private BrailleInputEvent resolveContextCommand(BrailleInputEvent event) {
+    int resolved;
+    switch (event.getCommand()) {
+      case BrailleInputEvent.CMD_NAV_PAN_UP_OR_WORD_PREVIOUS ->
+          resolved =
+              behaviorIme.acceptInput()
+                  ? BrailleInputEvent.CMD_NAV_WORD_PREVIOUS
+                  : panCommandForChord(/* up= */ true);
+      case BrailleInputEvent.CMD_NAV_PAN_DOWN_OR_WORD_NEXT ->
+          resolved =
+              behaviorIme.acceptInput()
+                  ? BrailleInputEvent.CMD_NAV_WORD_NEXT
+                  : panCommandForChord(/* up= */ false);
+      case BrailleInputEvent.CMD_READING_CONTROL_BACKWARD_OR_CHARACTER_PREVIOUS ->
+          resolved =
+              behaviorIme.acceptInput()
+                  ? BrailleInputEvent.CMD_NAV_CHARACTER_PREVIOUS
+                  : BrailleInputEvent
+                      .CMD_NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_BACKWARD;
+      case BrailleInputEvent.CMD_READING_CONTROL_FORWARD_OR_CHARACTER_NEXT ->
+          resolved =
+              behaviorIme.acceptInput()
+                  ? BrailleInputEvent.CMD_NAV_CHARACTER_NEXT
+                  : BrailleInputEvent
+                      .CMD_NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_FORWARD;
+      default -> {
+        return event;
+      }
+    }
+    return new BrailleInputEvent(resolved, event.getArgument(), event.getEventTime());
+  }
+
+  /**
+   * Returns the pan command for a panning chord. The reverse panning buttons setting is for the
+   * display's panning buttons, so it is undone here: a chord always pans the way it says.
+   */
+  private int panCommandForChord(boolean up) {
+    boolean reversed = BrailleUserPreferences.readReversePanningButtons(context);
+    return up != reversed ? BrailleInputEvent.CMD_NAV_PAN_UP : BrailleInputEvent.CMD_NAV_PAN_DOWN;
   }
 
   private boolean shouldPanUp(int command) {

@@ -475,6 +475,27 @@ public class BrailleInputEvent implements Parcelable {
   /** Keyboard command: Previous unvisited link in page. */
   public static final int CMD_UNVISITED_LINK_PREVIOUS = 203;
 
+  // Context commands for the Standard layout. Outside a text field they pan or move by the reading
+  // control, like Space with dots 2, 5, 3 and 6 on VoiceOver for iOS. While typing in a text field
+  // they move by word or character, as on a braille notetaker.
+
+  /** Keyboard command: Pan up, or move to the previous word while typing. */
+  public static final int CMD_NAV_PAN_UP_OR_WORD_PREVIOUS = 210;
+
+  /** Keyboard command: Pan down, or move to the next word while typing. */
+  public static final int CMD_NAV_PAN_DOWN_OR_WORD_NEXT = 211;
+
+  /**
+   * Keyboard command: Move back by the reading control, or to the previous character while
+   * typing.
+   */
+  public static final int CMD_READING_CONTROL_BACKWARD_OR_CHARACTER_PREVIOUS = 212;
+
+  /**
+   * Keyboard command: Move forward by the reading control, or to the next character while typing.
+   */
+  public static final int CMD_READING_CONTROL_FORWARD_OR_CHARACTER_NEXT = 213;
+
   // Meanings of the argument to a command.
 
   /** This command doesn't have an argument. */

@@ -689,6 +689,10 @@ Apps can give Backtalk a braille display that it can't connect to on its own, su
 
 Backtalk only uses a display from an app once you allow it, after a warning that the app will be able to read the screen and control the device. Backtalk asks when it finds such an app, and **Displays from other apps** in braille display settings lists them, to allow or stop allowing each one. A notification says which app is in use. A display connected through Bluetooth or USB comes first, and one from an app waits while it's connected. [Providing a braille display from another app](docs/braille-display-api.md) describes the API for app developers.
 
+### Command layouts and your own keys
+
+TalkBack's braille display commands are fixed, and many use dots 7 and 8 where VoiceOver on iOS and braille notetakers use the space bar. In Backtalk, **Key bindings** > **Command layout** chooses Google's layout, which is the default, or the Standard layout, like iOS and notetakers: Space with dot 1 or dot 4 moves by item, Space with dot 2 or dot 5 pans, and Space with dot 3 or dot 6 moves by the reading control, or by word and character while you type. As on iOS, choosing a command on the **Key bindings** screen lets you assign it new keys by pressing them on your display, remove its keys, or reset it. Layouts are text files that you can export, edit, share and import. TalkBack's help also listed Space with dot 1 and dot 4 for previous and next line, which those chords don't do; Backtalk's help shows the keys of the layout in use. See [Braille display command layouts](docs/braille-layouts.md).
+
 ## Image and screen descriptions
 
 ### Gemini API key

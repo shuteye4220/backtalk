@@ -11,6 +11,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The build only reads the repository and uploads artifacts, so its token can't write to it.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -518,6 +518,10 @@
   <string name="bd_layout_import_failed">Couldn\'t read that file. A layout file is a text file of up to 32,000 characters.</string>
   <!-- Says that a layout file had no commands that could be used. [CHAR_LIMIT=NONE] -->
   <string name="bd_layout_import_empty">That file has no commands that Backtalk can use.</string>
+  <!-- Asks before an imported layout file replaces one that was imported under the same name, which loses the user's changes to that layout. %1$s is the name. [CHAR_LIMIT=NONE] -->
+  <string name="bd_layout_replace_confirm">You already imported a layout called %1$s. Replace it? Your changes to its keys will be lost.</string>
+  <!-- Button that replaces an imported layout with a new file of the same name. [CHAR_LIMIT=20] -->
+  <string name="bd_layout_replace">Replace</string>
   <!-- Says that no more layout files can be imported. %1$d is how many can be. [CHAR_LIMIT=NONE] -->
   <string name="bd_layout_import_too_many">You can import up to %1$d layouts. Delete one first.</string>
   <!-- Says that the layout was exported. [CHAR_LIMIT=NONE] -->

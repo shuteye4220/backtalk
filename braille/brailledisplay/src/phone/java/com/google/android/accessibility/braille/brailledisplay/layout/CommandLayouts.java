@@ -73,8 +73,21 @@ public final class CommandLayouts {
 
   private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+  // Guards the cached layouts below, so that a layout read just before a change is never kept
+  // after it.
+  private static final Object lock = new Object();
+
   // The layout in use with the user's changes, or null when it has to be read again.
-  @Nullable private static volatile CommandLayout current;
+  @Nullable private static CommandLayout current;
+
+  // The last base layout read, without the user's changes, and its id. Reading a built-in layout
+  // parses a raw resource, so the settings screens shouldn't do it for every command they show.
+  @Nullable private static String baseId;
+  @Nullable private static CommandLayout baseLayout;
+
+  // Counts the changes, so that a layout read while one is made isn't cached.
+  private static int generation;
+
   @Nullable private static volatile ChordListener chordListener;
   private static boolean listening;
 
@@ -82,7 +95,7 @@ public final class CommandLayouts {
   private static final OnSharedPreferenceChangeListener PREFERENCE_LISTENER =
       (prefs, key) -> {
         if (key == null || key.startsWith(PREF_PREFIX)) {
-          current = null;
+          invalidate();
         }
       };
 
@@ -108,13 +121,21 @@ public final class CommandLayouts {
 
   /** Returns the layout in use, with the user's changes. */
   public static CommandLayout current(Context context) {
-    CommandLayout layout = current;
-    if (layout == null) {
-      Context appContext = context.getApplicationContext();
-      startListening(appContext);
-      String id = selectedId(appContext);
-      layout = base(appContext, id).withChanges(readChanges(appContext, id));
-      current = layout;
+    int readGeneration;
+    synchronized (lock) {
+      if (current != null) {
+        return current;
+      }
+      readGeneration = generation;
+    }
+    Context appContext = context.getApplicationContext();
+    String id = selectedId(appContext);
+    CommandLayout layout = base(appContext, id).withChanges(readChanges(appContext, id));
+    synchronized (lock) {
+      // Keep it only if nothing changed while it was read.
+      if (generation == readGeneration) {
+        current = layout;
+      }
     }
     return layout;
   }
@@ -131,7 +152,7 @@ public final class CommandLayouts {
   /** Chooses a layout. */
   public static void select(Context context, String id) {
     prefs(context).edit().putString(PREF_LAYOUT, id).apply();
-    current = null;
+    invalidate();
   }
 
   /** Returns the layouts the user can choose: the built-in ones, then the imported ones. */
@@ -160,6 +181,11 @@ public final class CommandLayouts {
   /** Returns whether a layout is an imported file, which the user can delete. */
   public static boolean isImported(String id) {
     return id.startsWith(IMPORTED_PREFIX);
+  }
+
+  /** Returns whether a layout file has been imported under this name. */
+  public static boolean hasImported(Context context, String name) {
+    return readImported(context).containsKey(CommandLayout.cleanName(name));
   }
 
   /**
@@ -191,7 +217,7 @@ public final class CommandLayouts {
       editor.remove(PREF_LAYOUT);
     }
     editor.apply();
-    current = null;
+    invalidate();
   }
 
   /** Writes the layout in use, with the user's changes, as a layout file. */
@@ -228,7 +254,7 @@ public final class CommandLayouts {
   /** Drops all the user's changes to the chosen layout. */
   public static void resetAll(Context context) {
     prefs(context).edit().remove(PREF_CHANGES_PREFIX + selectedId(context)).apply();
-    current = null;
+    invalidate();
   }
 
   /** Returns whether the user changed the chords of a command in the chosen layout. */
@@ -288,7 +314,27 @@ public final class CommandLayouts {
     writeChanges(context, id, changes);
   }
 
+  /** Returns a layout without the user's changes, from the cache when it was read before. */
   private static CommandLayout base(Context context, String id) {
+    int readGeneration;
+    synchronized (lock) {
+      if (baseLayout != null && id.equals(baseId)) {
+        return baseLayout;
+      }
+      readGeneration = generation;
+    }
+    startListening(context.getApplicationContext());
+    CommandLayout layout = readBase(context, id);
+    synchronized (lock) {
+      if (generation == readGeneration) {
+        baseId = id;
+        baseLayout = layout;
+      }
+    }
+    return layout;
+  }
+
+  private static CommandLayout readBase(Context context, String id) {
     if (id.equals(STANDARD)) {
       return readRaw(context.getResources(), R.raw.bd_layout_standard);
     }
@@ -299,6 +345,16 @@ public final class CommandLayouts {
       }
     }
     return readRaw(context.getResources(), R.raw.bd_layout_google);
+  }
+
+  /** Forgets the cached layouts, after the layout settings change. */
+  private static void invalidate() {
+    synchronized (lock) {
+      generation++;
+      current = null;
+      baseId = null;
+      baseLayout = null;
+    }
   }
 
   private static CommandLayout readRaw(Resources resources, @RawRes int resId) {
@@ -340,7 +396,7 @@ public final class CommandLayouts {
 
   private static void writeImported(Context context, Map<String, String> imported) {
     prefs(context).edit().putString(PREF_IMPORTED, new JSONObject(imported).toString()).apply();
-    current = null;
+    invalidate();
   }
 
   // Chords to commands, with CMD_NONE for chords that run nothing.
@@ -394,7 +450,7 @@ public final class CommandLayouts {
       editor.putString(PREF_CHANGES_PREFIX + id, object.toString());
     }
     editor.apply();
-    current = null;
+    invalidate();
   }
 
   private static synchronized void startListening(Context appContext) {

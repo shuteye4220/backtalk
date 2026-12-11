@@ -30,6 +30,8 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.view.MenuItem;
@@ -62,6 +64,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Shows the category of key bindings for the currently connected Braille display. */
 public class KeyBindingsActivity extends PreferencesActivity {
@@ -91,10 +95,33 @@ public class KeyBindingsActivity extends PreferencesActivity {
     private Preference deletePreference;
     private Preference resetPreference;
 
+    // Layout files are read and written here, since a file from a cloud provider can take a while
+    // and the main thread handles every gesture and utterance.
+    private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
     @Override
     public void onResume() {
       super.onResume();
       updateLayoutPreferences();
+    }
+
+    @Override
+    public void onDestroy() {
+      super.onDestroy();
+      // Lets a file that is being read or written finish, then ends the thread.
+      fileExecutor.shutdown();
+      mainHandler.removeCallbacksAndMessages(null);
+    }
+
+    /** Runs on the main thread, if the screen is still open. */
+    private void onMainThread(Runnable action) {
+      mainHandler.post(
+          () -> {
+            if (isAdded()) {
+              action.run();
+            }
+          });
     }
 
     @Override
@@ -256,35 +283,49 @@ public class KeyBindingsActivity extends PreferencesActivity {
       if (uri == null || !isAdded()) {
         return;
       }
-      Context context = getContext();
-      byte[] text = CommandLayouts.exportText(context).getBytes(StandardCharsets.UTF_8);
-      boolean written;
-      try (OutputStream out = context.getContentResolver().openOutputStream(uri)) {
-        if (out != null) {
-          out.write(text);
-        }
-        written = out != null;
-      } catch (IOException | SecurityException e) {
-        written = false;
-      }
-      Toast.makeText(
-              context,
-              written ? R.string.bd_layout_export_done : R.string.bd_layout_export_failed,
-              Toast.LENGTH_SHORT)
-          .show();
+      // The toast is shown with the application's context, so that it is still said if the user
+      // leaves the screen while the file is written.
+      Context appContext = requireContext().getApplicationContext();
+      byte[] text = CommandLayouts.exportText(appContext).getBytes(StandardCharsets.UTF_8);
+      fileExecutor.execute(
+          () -> {
+            boolean written = writeText(appContext, uri, text);
+            mainHandler.post(
+                () ->
+                    Toast.makeText(
+                            appContext,
+                            written
+                                ? R.string.bd_layout_export_done
+                                : R.string.bd_layout_export_failed,
+                            Toast.LENGTH_SHORT)
+                        .show());
+          });
     }
 
     private void importLayout(@Nullable Uri uri) {
       if (uri == null || !isAdded()) {
         return;
       }
-      Context context = getContext();
-      String text = readText(context, uri);
-      if (text == null) {
-        showMessage(null, getString(R.string.bd_layout_import_failed));
-        return;
-      }
-      CommandLayout.ParseResult result = CommandLayout.parse(text);
+      Context appContext = requireContext().getApplicationContext();
+      fileExecutor.execute(
+          () -> {
+            String text = readText(appContext, uri);
+            if (text == null) {
+              onMainThread(() -> showMessage(null, getString(R.string.bd_layout_import_failed)));
+              return;
+            }
+            CommandLayout.ParseResult result = CommandLayout.parse(text);
+            // Asking the provider for the file's name is a query, so it is made here too.
+            String nameFromFile =
+                result.layout.getName().isEmpty()
+                    ? CommandLayout.cleanName(fileName(appContext, uri))
+                    : "";
+            onMainThread(() -> onLayoutRead(text, result, nameFromFile));
+          });
+    }
+
+    /** Saves a layout file that was read, after asking before it replaces one of the same name. */
+    private void onLayoutRead(String text, CommandLayout.ParseResult result, String nameFromFile) {
       if (result.chordCount == 0) {
         showMessage(
             null, withErrors(getString(R.string.bd_layout_import_empty), result.errors));
@@ -292,11 +333,29 @@ public class KeyBindingsActivity extends PreferencesActivity {
       }
       String name = result.layout.getName();
       if (name.isEmpty()) {
-        name = CommandLayout.cleanName(fileName(context, uri));
+        name = nameFromFile;
       }
       if (name.isEmpty()) {
         name = getString(R.string.bd_layout_unnamed);
       }
+      if (CommandLayouts.hasImported(getContext(), name)) {
+        String finalName = name;
+        MaterialComponentUtils.alertDialogBuilder(getContext())
+            .setMessage(getString(R.string.bd_layout_replace_confirm, name))
+            .setPositiveButton(
+                R.string.bd_layout_replace, (dialog, which) -> saveLayout(finalName, text, result))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+        return;
+      }
+      saveLayout(name, text, result);
+    }
+
+    private void saveLayout(String name, String text, CommandLayout.ParseResult result) {
+      if (!isAdded()) {
+        return;
+      }
+      Context context = getContext();
       String id = CommandLayouts.saveImported(context, name, text);
       if (id == null) {
         showMessage(
@@ -331,6 +390,21 @@ public class KeyBindingsActivity extends PreferencesActivity {
           .show();
     }
 
+    /** Writes a layout file, replacing what it held. Returns whether it was written. */
+    private static boolean writeText(Context context, Uri uri, byte[] text) {
+      // "wt" empties a file that is already there, where "w" can leave the end of a longer file.
+      try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
+        if (out == null) {
+          return false;
+        }
+        out.write(text);
+        return true;
+      } catch (IOException | RuntimeException e) {
+        // Providers report other problems, such as a file that was deleted, as runtime exceptions.
+        return false;
+      }
+    }
+
     /** Reads a layout file, or returns null if it can't be read or is too long. */
     @Nullable
     private static String readText(Context context, Uri uri) {
@@ -351,7 +425,8 @@ public class KeyBindingsActivity extends PreferencesActivity {
         }
         String text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         return text.length() > CommandLayout.MAX_TEXT_LENGTH ? null : text;
-      } catch (IOException | SecurityException e) {
+      } catch (IOException | RuntimeException e) {
+        // Providers report other problems, such as a file that was deleted, as runtime exceptions.
         return null;
       }
     }

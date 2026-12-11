@@ -149,6 +149,9 @@ public class KeyBindingsCommandActivity extends PreferencesActivity {
         }
       }
       CommandLayout layout = CommandLayouts.current(getContext());
+      // Sorted once for the whole screen rather than again for each command.
+      ArrayList<BrailleKeyBinding> sortedBindings =
+          props == null ? null : BrailleKeyBindingUtils.getSortedBindingsForDisplay(props);
       for (SupportedCommand supportedCommand :
           SupportedCommand.getAvailableSupportedCommands(getContext())) {
         if (!supportedCommand.getCategory().equals(supportedCommandCategory)) {
@@ -157,8 +160,8 @@ public class KeyBindingsCommandActivity extends PreferencesActivity {
         boolean editable = isEditable(supportedCommand.getCommand());
         String keys =
             editable
-                ? getEditableKeyDescription(supportedCommand, layout, props)
-                : getKeyDescription(supportedCommand, props);
+                ? getEditableKeyDescription(supportedCommand, layout, props, sortedBindings)
+                : getKeyDescription(supportedCommand, props, sortedBindings);
         if (TextUtils.isEmpty(keys)) {
           continue;
         }
@@ -174,21 +177,27 @@ public class KeyBindingsCommandActivity extends PreferencesActivity {
     }
 
     private String getKeyDescription(
-        SupportedCommand command, @Nullable BrailleDisplayProperties props) {
-      if (props == null) {
+        SupportedCommand command,
+        @Nullable BrailleDisplayProperties props,
+        @Nullable ArrayList<BrailleKeyBinding> sortedBindings) {
+      if (props == null || sortedBindings == null) {
         BrailleDisplayLog.v(TAG, "no property");
         // Use default KeyBindings when display properties is null.
         return command.getKeyDescription(getResources());
       } else {
-        return getDisplayKeyDescription(command, props);
+        return getDisplayKeyDescription(command, props, sortedBindings);
       }
     }
 
-    /** Describes the display's own keys for a command, such as its panning keys. */
+    /**
+     * Describes the display's own keys for a command, such as its panning keys. {@code
+     * sortedBindings} are the display's bindings, as {@link
+     * BrailleKeyBindingUtils#getSortedBindingsForDisplay} sorts them.
+     */
     private String getDisplayKeyDescription(
-        SupportedCommand command, BrailleDisplayProperties props) {
-      ArrayList<BrailleKeyBinding> sortedBindings =
-          BrailleKeyBindingUtils.getSortedBindingsForDisplay(props);
+        SupportedCommand command,
+        BrailleDisplayProperties props,
+        ArrayList<BrailleKeyBinding> sortedBindings) {
       BrailleKeyBinding binding =
           BrailleKeyBindingUtils.getBrailleKeyBindingForCommand(
               command.getCommand(), sortedBindings);
@@ -208,7 +217,8 @@ public class KeyBindingsCommandActivity extends PreferencesActivity {
     private String getEditableKeyDescription(
         SupportedCommand command,
         CommandLayout layout,
-        @Nullable BrailleDisplayProperties props) {
+        @Nullable BrailleDisplayProperties props,
+        @Nullable ArrayList<BrailleKeyBinding> sortedBindings) {
       Resources resources = getResources();
       List<String> keys = new ArrayList<>();
       for (int chord : layout.chordsFor(command.getCommand())) {
@@ -216,8 +226,8 @@ public class KeyBindingsCommandActivity extends PreferencesActivity {
             command.getChordDescription(
                 resources, BrailleChord.hasSpace(chord), BrailleChord.toCharacter(chord)));
       }
-      if (props != null) {
-        String displayKeys = getDisplayKeyDescription(command, props);
+      if (props != null && sortedBindings != null) {
+        String displayKeys = getDisplayKeyDescription(command, props, sortedBindings);
         if (!displayKeys.isEmpty()) {
           keys.add(displayKeys);
         }
